@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huella en Ruta: mida y reduzca el CO2 de sus trayectos</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<nav class="barra"><a class="marca" href="index.html">Huella en Ruta</a>
+<div><a href="#metodo">Cómo funciona</a><a href="#alternativas">Alternativas</a><a href="medir.html">Medir mi huella</a><a href="agente.html">Agente</a></div></nav>
+
+<section class="heroe">
+  <div>
+    <h1>¿Cuánto CO2 deja su ruta diaria?</h1>
+    <p>Estime la huella de sus recorridos en vehículo y arme un plan para reducirla.</p>
+    <a class="boton" href="medir.html">Medir mi huella</a>
+  </div>
+  <div class="tablero">
+    <label for="ruta">Mueva la distancia diaria: <output id="kmv">20</output> km</label>
+    <input id="ruta" type="range" min="1" max="100" value="20">
+    <span class="cifra" id="kg">87</span>
+    <span>kg de CO2 al mes</span>
+    <small>Ejemplo ilustrativo: 200 g por km, 5 días a la semana. Para su vehículo, use «Medir mi huella».</small>
+  </div>
+</section>
+
+<section id="metodo">
+  <h2>De la ruta al plan</h2>
+  <ol class="via">
+    <li><h3>Medir</h3>Ingrese los datos de su vehículo y sus recorridos.</li>
+    <li><h3>Entender</h3>Un modelo de inteligencia artificial estima su huella.</li>
+    <li><h3>Planear</h3>Simule días sin vehículo y viajes compartidos.</li>
+    <li><h3>Seguir</h3>Anote el resultado y vuelva a medir el mes siguiente.</li>
+  </ol>
+</section>
+
+<section id="alternativas">
+  <h2>Formas de reducir</h2>
+  <div class="lista">
+    <div><h3>Caminar o usar bicicleta</h3><p>No generan emisiones de escape y sirven para trayectos cortos.</p></div>
+    <div><h3>Compartir el vehículo</h3><p>Si reemplaza otros viajes en carro, la emisión se reparte.</p></div>
+    <div><h3>Usar transporte público</h3><p>Mueve muchas personas a la vez. Aquí aún no se calcula su huella.</p></div>
+    <div><h3>Cuidar vehículo y conducción</h3><p>Llantas bien infladas, mantenimiento y aceleración suave ayudan a consumir menos.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Marco normativo en Colombia</h2>
+  <div class="lista">
+    <div><h3>Ley 2169 de 2021</h3><p>Metas de reducción de emisiones y carbono neutralidad a 2050.</p></div>
+    <div><h3>Ley 1811 de 2016</h3><p>Incentivos al uso de la bicicleta.</p></div>
+    <div><h3>Ley 1964 de 2019</h3><p>Promoción de vehículos eléctricos.</p></div>
+    <div><h3>Alcance del modelo</h3><p>Estima, no certifica. Aplica a vehículos de combustión, ignora el tipo de combustible y se entrenó con datos de Canadá.</p></div>
+  </div>
+</section>
+
+<div class="franja"><section>
+  <h2>Un agente para acompañar su plan</h2>
+  <p>Está en preparación. Conozca lo que podrá hacer.</p>
+  <a class="boton" href="agente.html">Conocer el agente</a>
+</section></div>
+<footer>Huella en Ruta, proyecto educativo. No se piden nombres ni placas.</footer>
+<script>
+const ruta = document.getElementById("ruta");
+ruta.addEventListener("input", () => {
+  document.getElementById("kmv").textContent = ruta.value;
+  document.getElementById("kg").textContent = Math.round(200 * ruta.value * 5 * 52 / 12 / 1000);
+});
+</script>
+</body>
+</html>
