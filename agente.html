@@ -3,25 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agente | Huella en Ruta</title>
+<title>Pregunte al agente | Huella en Ruta</title>
 <link rel="stylesheet" href="estilos.css">
+<style>
+  .chat-caja { background: var(--blanco); border-radius: 1.5rem; padding: 1.2rem; }
+  #chat { display: flex; flex-direction: column; gap: .7rem; min-height: 14rem; max-height: 60vh; overflow-y: auto; padding: .2rem; }
+  .msg { max-width: 88%; padding: .7rem 1rem; border-radius: 1.1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .agente { background: var(--fondo); align-self: flex-start; border-bottom-left-radius: .3rem; }
+  .usuario { background: var(--cobalto); color: #fff; align-self: flex-end; border-bottom-right-radius: .3rem; }
+  .error { background: #ffe9e6; color: #7a1c10; }
+  #envio { display: flex; gap: .6rem; margin-top: 1rem; }
+  #texto { flex: 1; min-width: 0; padding: .8rem 1rem; font: inherit; border: 2px solid #d5dbec; border-radius: 3rem; }
+  #envio .boton { margin: 0; width: auto; padding: .8rem 1.4rem; }
+  .boton:disabled { opacity: .5; cursor: default; }
+  .sugerencias { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; }
+  .sugerencias button { font: inherit; font-size: .95rem; padding: .5rem .9rem; border-radius: 2rem; border: 2px solid var(--cobalto); background: transparent; color: var(--cobalto); cursor: pointer; }
+  .sugerencias button:hover { background: var(--cobalto); color: #fff; }
+  .sugerencias[hidden] { display: none; }
+  .nota { font-size: .9rem; color: var(--gris); }
+  .reiniciar { background: none; border: 0; color: var(--gris); text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; padding: 0; }
+</style>
 </head>
 <body>
-<nav class="barra"><a class="marca" href="index.html">Huella en Ruta</a><a href="index.html">Volver al inicio</a></nav>
-<header class="portada">
-  <h1>Su agente de movilidad</h1>
-  <p><strong>Próximamente.</strong> Todavía no está disponible.</p>
-</header>
+<nav class="barra"><a class="marca" href="index.html">Huella en Ruta</a>
+<div><a href="medir.html">Medir mi huella</a><a href="index.html">Volver al inicio</a></div></nav>
+
 <section class="estrecho">
-  <h2>¿Qué podrá hacer?</h2>
-  <ul>
-    <li>Preguntar por su vehículo y sus recorridos.</li>
-    <li>Estimar su huella con el modelo.</li>
-    <li>Proponer un plan de reducción y explicarlo.</li>
-  </ul>
-  <p class="cierre">Mientras tanto, puede estimar su huella.</p>
-  <p class="cierre"><a class="boton" href="medir.html">Medir mi huella</a></p>
+  <h1 style="font-size:clamp(2rem,5vw,3rem)">Pregunte al agente</h1>
+  <p class="nota">Responde dudas sobre el sitio, el modelo y la normativa, y puede estimar su huella conversando. Es un prototipo: no escriba nombres, placas ni otros datos personales, y recuerde que las cifras son estimaciones. Sus mensajes se envían a un proveedor externo de modelos de lenguaje (Groq) para generar la respuesta; vea la <a href="privacidad.html">política de privacidad</a>.</p>
+  <div class="chat-caja">
+    <div id="chat" role="log" aria-live="polite" aria-label="Conversación"></div>
+    <div class="sugerencias" id="sugerencias">
+      <button type="button">¿Cómo funciona la estimación?</button>
+      <button type="button">Quiero medir mi huella</button>
+      <button type="button">¿Qué dice la Ley 2169 de 2021?</button>
+    </div>
+    <form id="envio">
+      <input id="texto" maxlength="500" autocomplete="off" aria-label="Su mensaje" placeholder="Escriba su pregunta">
+      <button class="boton">Enviar</button>
+    </form>
+  </div>
+  <p><button class="reiniciar" id="reiniciar" type="button">Empezar una conversación nueva</button></p>
 </section>
-<footer>Huella en Ruta · Proyecto educativo</footer>
+<footer>Huella en Ruta, proyecto educativo. <a href="privacidad.html">Privacidad</a></footer>
+
+<script>
+// Dirección de la API en Render (sin "/" al final)
+const API = "https://api-co2-2z25.onrender.com";
+
+const chat = document.getElementById("chat");
+const texto = document.getElementById("texto");
+const boton = document.querySelector("#envio .boton");
+let historial = [];
+
+function mostrar(contenido, clase) {
+  const d = document.createElement("div");
+  d.className = "msg " + clase;
+  d.textContent = contenido;
+  chat.append(d);
+  chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+function iniciar() {
+  historial = [];
+  chat.replaceChildren();
+  document.getElementById("sugerencias").hidden = false;
+  mostrar("Hola. Puedo explicarle cómo funciona la estimación, comentar la normativa o calcular la huella de su vehículo. ¿Qué desea saber?", "agente");
+}
+
+async function enviar(mensaje) {
+  mensaje = mensaje.trim();
+  if (!mensaje) return;
+  document.getElementById("sugerencias").hidden = true;
+  mostrar(mensaje, "usuario");
+  historial.push({ rol: "usuario", contenido: mensaje });
+  texto.value = "";
+  boton.disabled = true;
+  const espera = mostrar("Pensando... (la primera vez puede tardar cerca de un minuto)", "agente");
+
+  let enviados = historial.slice(-10);
+  while (enviados.length && enviados[0].rol !== "usuario") enviados.shift();
+  const control = new AbortController();
+  const limite = setTimeout(() => control.abort(), 90000);
+  try {
+    const r = await fetch(API + "/agente", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensajes: enviados }),
+      signal: control.signal
+    });
+    const cuerpo = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      throw new Error(typeof cuerpo.detail === "string" ? cuerpo.detail : "No fue posible enviar el mensaje (código " + r.status + ").");
+    }
+    espera.textContent = cuerpo.respuesta;
+    historial.push({ rol: "agente", contenido: cuerpo.respuesta });
+  } catch (error) {
+    historial.pop();
+    espera.className = "msg error";
+    espera.textContent = error.name === "AbortError"
+      ? "La consulta tardó demasiado. Intente de nuevo."
+      : error.message === "Failed to fetch" ? "No fue posible conectar con el agente. Revise su conexión e intente de nuevo." : error.message;
+  } finally {
+    clearTimeout(limite);
+    boton.disabled = false;
+    chat.scrollTop = chat.scrollHeight;
+    texto.focus();
+  }
+}
+
+document.getElementById("envio").addEventListener("submit", (e) => { e.preventDefault(); if (!boton.disabled) enviar(texto.value); });
+document.querySelectorAll("#sugerencias button").forEach((b) => b.addEventListener("click", () => enviar(b.textContent)));
+document.getElementById("reiniciar").addEventListener("click", iniciar);
+iniciar();
+</script>
 </body>
 </html>
